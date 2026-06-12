@@ -1,0 +1,45 @@
+{% extends "appointments/base.html" %}
+{% block title %}Historia statusów — Admin{% endblock %}
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;">
+    <div>
+        <p class="section-title">Panel administracyjny · Trigger log</p>
+        <h2 style="font-size:1.8em;font-weight:600;">📋 Historia <span class="neon-cyan">zmian statusów</span></h2>
+    </div>
+    <a href="{% url 'admin_panel_home' %}" class="btn btn-outline-cyan">← Wróć</a>
+</div>
+
+
+
+<div class="glass card" style="border-radius:20px;padding:0;overflow:hidden;">
+    <table class="neon-table">
+        <thead>
+            <tr><th>Wizyta</th><th>Pacjent</th><th>Lekarz</th><th>Stary status</th><th>Nowy status</th><th>Kiedy</th><th>Zmienił</th></tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td style="font-family:'Space Mono',monospace;font-size:0.8em;color:var(--muted);">#{{ log.appointment_id }}</td>
+                <td style="font-size:0.88em;">{{ log.appointment.patient.user.get_full_name }}</td>
+                <td style="font-size:0.85em;color:var(--muted);">Dr. {{ log.appointment.doctor.user.get_full_name }}</td>
+                <td>
+                    <span class="badge badge-{% if log.old_status == 'pending' %}pending{% elif log.old_status == 'confirmed' %}confirmed{% elif log.old_status == 'done' %}done{% else %}cancelled{% endif %}">
+                        {{ log.old_status|default:"(nowa)" }}
+                    </span>
+                </td>
+                <td>
+                    <span class="badge badge-{% if log.new_status == 'pending' %}pending{% elif log.new_status == 'confirmed' %}confirmed{% elif log.new_status == 'done' %}done{% else %}cancelled{% endif %}">
+                        {{ log.new_status }}
+                    </span>
+                </td>
+                <td style="font-family:'Space Mono',monospace;font-size:0.8em;color:var(--muted);">{{ log.changed_at|date:"d.m.Y H:i" }}</td>
+                <td style="font-size:0.83em;color:var(--muted);">{{ log.changed_by|default:"system" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted);">Brak wpisów.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

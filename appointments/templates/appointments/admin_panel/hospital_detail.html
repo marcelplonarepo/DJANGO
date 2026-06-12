@@ -1,0 +1,46 @@
+{% extends "appointments/base.html" %}
+{% block title %}{{ hospital.name }}{% endblock %}
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <div>
+        <p class="section-title">Szczegóły szpitala</p>
+        <h2 style="font-size:1.8em;font-weight:600;">{{ hospital.name }}</h2>
+        <p style="color:var(--muted);">{{ hospital.city }} — {{ hospital.address }}</p>
+    </div>
+    <div style="display:flex;gap:10px;">
+        <a href="{% url 'hospital_update' hospital.pk %}" class="btn btn-primary">Edytuj</a>
+        <a href="{% url 'hospital_list' %}" class="btn btn-outline-cyan">Wróć</a>
+    </div>
+</div>
+
+<div class="glass card" style="padding:24px;border-radius:18px;">
+    <h3 style="margin-bottom:16px;">Przychodnie w tym szpitalu</h3>
+
+    <table class="neon-table">
+        <thead>
+            <tr>
+                <th>Nazwa</th>
+                <th>Specjalizacja</th>
+                <th>Akcje</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for clinic in clinics %}
+            <tr>
+                <td>{{ clinic.name }}</td>
+                <td>{{ clinic.specialization }}</td>
+                <td>
+                    <a href="{% url 'clinic_update' clinic.pk %}" class="btn btn-outline-cyan">Edytuj</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" style="text-align:center;padding:30px;">Brak przychodni.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

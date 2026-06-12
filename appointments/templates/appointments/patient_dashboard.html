@@ -1,0 +1,207 @@
+{% extends "appointments/base.html" %}
+{% block title %}Panel pacjenta{% endblock %}
+{% block content %}
+
+<!-- Header -->
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:36px;">
+    <div>
+        <p class="section-title">Panel pacjenta</p>
+        <h2 style="font-size:1.8em;font-weight:600;">Witaj, <span class="neon-cyan">{{ request.user.first_name }}</span> 👋</h2>
+    </div>
+    <a href="{% url 'book_appointment' %}" class="btn btn-primary" style="padding:12px 24px;">+ Umów wizytę</a>
+</div>
+
+<!-- Stats + quick links -->
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;">
+    <div class="glass card" style="border-radius:16px;padding:22px;border-left:2px solid var(--cyan);">
+        <p style="color:var(--muted);font-size:0.8em;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Nadchodzące</p>
+        <p style="font-size:2.2em;font-weight:700;color:var(--cyan);font-family:'Space Mono',monospace;margin-top:6px;">{{ upcoming|length }}</p>
+    </div>
+    <div class="glass card" style="border-radius:16px;padding:22px;border-left:2px solid var(--purple);">
+        <p style="color:var(--muted);font-size:0.8em;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Historia</p>
+        <p style="font-size:2.2em;font-weight:700;color:var(--purple);font-family:'Space Mono',monospace;margin-top:6px;">{{ past|length }}</p>
+    </div>
+    <div class="glass card" style="border-radius:16px;padding:22px;border-left:2px solid var(--green);">
+        <p style="color:var(--muted);font-size:0.8em;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Status</p>
+        <p style="font-size:1.1em;font-weight:600;color:var(--green);margin-top:8px;">● Aktywny</p>
+    </div>
+</div>
+
+<!-- Quick nav links -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:36px;">
+    <a href="{% url 'patient_prescriptions' %}" class="glass card" style="border-radius:14px;padding:16px 18px;text-decoration:none;display:flex;align-items:center;gap:10px;transition:all 0.2s;" onmouseover="this.style.borderColor='rgba(168,85,247,0.4)'" onmouseout="this.style.borderColor=''">
+        <span style="font-size:1.4em;">💊</span>
+        <div>
+            <p style="font-size:0.78em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Recepty</p>
+            <p style="font-size:0.88em;font-weight:600;color:var(--purple);">Moje recepty</p>
+        </div>
+    </a>
+    <a href="{% url 'patient_lab_results' %}" class="glass card" style="border-radius:14px;padding:16px 18px;text-decoration:none;display:flex;align-items:center;gap:10px;transition:all 0.2s;" onmouseover="this.style.borderColor='rgba(0,229,255,0.4)'" onmouseout="this.style.borderColor=''">
+        <span style="font-size:1.4em;">🔬</span>
+        <div>
+            <p style="font-size:0.78em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Badania</p>
+            <p style="font-size:0.88em;font-weight:600;color:var(--cyan);">Wyniki badań</p>
+        </div>
+    </a>
+    <a href="{% url 'patient_payments' %}" class="glass card" style="border-radius:14px;padding:16px 18px;text-decoration:none;display:flex;align-items:center;gap:10px;transition:all 0.2s;" onmouseover="this.style.borderColor='rgba(251,191,36,0.4)'" onmouseout="this.style.borderColor=''">
+        <span style="font-size:1.4em;">💳</span>
+        <div>
+            <p style="font-size:0.78em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Finanse</p>
+            <p style="font-size:0.88em;font-weight:600;color:var(--amber);">Płatności</p>
+        </div>
+    </a>
+    <a href="{% url 'notifications' %}" class="glass card" style="border-radius:14px;padding:16px 18px;text-decoration:none;display:flex;align-items:center;gap:10px;transition:all 0.2s;" onmouseover="this.style.borderColor='rgba(0,255,136,0.4)'" onmouseout="this.style.borderColor=''">
+        <span style="font-size:1.4em;">🔔</span>
+        <div>
+            <p style="font-size:0.78em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Alerty</p>
+            <p style="font-size:0.88em;font-weight:600;color:var(--green);">Powiadomienia</p>
+        </div>
+    </a>
+</div>
+
+<!-- Upcoming -->
+<div class="glass card" style="border-radius:20px;padding:0;overflow:hidden;margin-bottom:28px;">
+    <div style="padding:22px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <p class="section-title" style="margin:0;">Nadchodzące wizyty</p>
+    </div>
+    {% if upcoming %}
+    <table class="neon-table">
+        <thead>
+            <tr><th>Lekarz</th><th>Przychodnia</th><th>Data i godzina</th><th>Czas</th><th>Twoja notatka</th><th>Status</th><th>Akcja</th></tr>
+        </thead>
+        <tbody>
+            {% for a in upcoming %}
+            <tr>
+                <td>
+                    <div style="font-weight:600;color:var(--text);">Dr. {{ a.doctor.user.get_full_name }}</div>
+                    <div style="color:var(--muted);font-size:0.8em;">{{ a.doctor.specialization }}</div>
+                </td>
+                <td style="color:var(--muted);font-size:0.85em;">
+                    {% if a.clinic %}{{ a.clinic.name }}<br><span style="font-size:0.9em;">{{ a.clinic.hospital.city }}</span>{% else %}—{% endif %}
+                </td>
+                <td>
+                    <span style="font-family:'Space Mono',monospace;color:var(--cyan);font-size:0.88em;">{{ a.date_time|date:"d.m.Y" }}</span><br>
+                    <span style="color:var(--muted);font-size:0.82em;">{{ a.date_time|date:"H:i" }}</span>
+                </td>
+                <td><span style="font-family:'Space Mono',monospace;font-size:0.85em;color:var(--muted);">{{ a.duration }} min</span></td>
+                <td>
+                    {% if a.notes %}
+                    <div style="max-width:200px;font-size:0.82em;color:var(--muted);line-height:1.5;padding:7px 10px;background:rgba(0,229,255,0.03);border:1px solid rgba(0,229,255,0.12);border-radius:8px;">
+                        {{ a.notes }}
+                    </div>
+                    {% else %}
+                    <span style="color:var(--muted);font-size:0.82em;">—</span>
+                    {% endif %}
+                </td>
+                <td><span class="badge badge-{{ a.status }}">{{ a.get_status_display }}</span></td>
+                <td>
+                    <a href="{% url 'cancel_appointment' a.pk %}" class="btn btn-outline-red"
+                       onclick="return confirm('Anulować wizytę?')">✕ Anuluj</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="padding:48px;text-align:center;">
+        <p style="font-size:2em;margin-bottom:12px;">📅</p>
+        <p style="color:var(--muted);">Brak nadchodzących wizyt</p>
+        <a href="{% url 'book_appointment' %}" class="btn btn-outline-cyan" style="margin-top:16px;display:inline-flex;">Umów pierwszą wizytę</a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- History -->
+{% if past %}
+<div class="glass card" style="border-radius:20px;padding:0;overflow:hidden;">
+    <div style="padding:22px 24px;border-bottom:1px solid var(--border);">
+        <p class="section-title" style="margin:0;">Historia wizyt</p>
+    </div>
+    <table class="neon-table">
+        <thead>
+            <tr><th>Lekarz</th><th>Data</th><th>Status</th><th>Notatki lekarza</th><th>Moja notatka</th><th>Ocena</th></tr>
+        </thead>
+        <tbody>
+            {% for a in past %}
+            <tr>
+                <td>
+                    <div style="font-weight:500;">Dr. {{ a.doctor.user.get_full_name }}</div>
+                    <div style="color:var(--muted);font-size:0.8em;">{{ a.doctor.specialization }}</div>
+                </td>
+                <td><span style="font-family:'Space Mono',monospace;font-size:0.85em;color:var(--muted);">{{ a.date_time|date:"d.m.Y H:i" }}</span></td>
+                <td><span class="badge badge-{{ a.status }}">{{ a.get_status_display }}</span></td>
+                <td>
+                    {% if a.doctor_notes %}
+                    <div style="max-width:220px;font-size:0.83em;color:var(--text);line-height:1.5;padding:8px 12px;background:rgba(0,255,136,0.05);border:1px solid rgba(0,255,136,0.15);border-radius:8px;">
+                        {{ a.doctor_notes }}
+                    </div>
+                    {% else %}
+                    <span style="color:var(--muted);font-size:0.82em;">—</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if a.status == 'done' %}
+                    <div id="pn-wrap-{{ a.pk }}">
+                        <textarea id="pn-area-{{ a.pk }}" rows="2" style="font-size:0.82em;min-width:180px;" placeholder="Twoja notatka po wizycie…">{{ a.patient_notes }}</textarea>
+                        <button class="btn btn-outline-cyan save-pn-btn" style="margin-top:6px;font-size:0.78em;padding:5px 12px;width:100%;" data-pk="{{ a.pk }}">
+                            💾 Zapisz
+                        </button>
+                        <p id="pn-status-{{ a.pk }}" style="font-size:0.78em;margin-top:4px;display:none;"></p>
+                    </div>
+                    {% else %}
+                    <span style="color:var(--muted);font-size:0.82em;">—</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if a.status == 'done' %}
+                        {% if a.review %}
+                        <div style="display:flex;align-items:center;gap:4px;">
+                            <span style="color:var(--amber);font-size:1em;">
+                                {% if a.review.rating >= 1 %}★{% else %}<span style="opacity:0.2;">★</span>{% endif %}{% if a.review.rating >= 2 %}★{% else %}<span style="opacity:0.2;">★</span>{% endif %}{% if a.review.rating >= 3 %}★{% else %}<span style="opacity:0.2;">★</span>{% endif %}{% if a.review.rating >= 4 %}★{% else %}<span style="opacity:0.2;">★</span>{% endif %}{% if a.review.rating >= 5 %}★{% else %}<span style="opacity:0.2;">★</span>{% endif %}
+                            </span>
+                            <span style="font-family:'Space Mono',monospace;font-size:0.75em;color:var(--muted);">{{ a.review.rating }}/5</span>
+                        </div>
+                        {% else %}
+                        <a href="{% url 'add_review' a.pk %}" class="btn btn-outline-amber" style="font-size:0.78em;padding:5px 12px;white-space:nowrap;">⭐ Oceń wizytę</a>
+                        {% endif %}
+                    {% else %}
+                    <span style="color:var(--muted);font-size:0.82em;">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+(function () {
+    var CSRF = '{{ csrf_token }}';
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.save-pn-btn');
+        if (!btn) return;
+        var pk       = btn.dataset.pk;
+        var notes    = document.getElementById('pn-area-' + pk).value.trim();
+        var statusEl = document.getElementById('pn-status-' + pk);
+        var fd = new FormData();
+        fd.append('csrfmiddlewaretoken', CSRF);
+        fd.append('patient_notes', notes);
+        fetch('/patient/appointment/' + pk + '/notes/', {
+            method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: fd,
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            statusEl.textContent  = data.ok ? '✅ Zapisano.' : '⚠ ' + (data.error || 'Błąd.');
+            statusEl.style.color  = data.ok ? 'var(--green)' : 'var(--red)';
+            statusEl.style.display = 'block';
+        })
+        .catch(function () {
+            statusEl.textContent  = '⚠ Błąd połączenia.';
+            statusEl.style.color  = 'var(--red)';
+            statusEl.style.display = 'block';
+        });
+    });
+}());
+</script>
+{% endif %}
+{% endblock %}

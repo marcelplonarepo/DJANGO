@@ -1,0 +1,50 @@
+{% extends "appointments/base.html" %}
+{% block title %}Logowanie — MediCal{% endblock %}
+{% block content %}
+<div style="min-height:80vh;display:flex;align-items:center;justify-content:center;">
+    <div style="width:100%;max-width:420px;">
+
+        <!-- Logo / header -->
+        <div style="text-align:center;margin-bottom:36px;">
+            <div style="width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#0096c7,#a855f7);display:flex;align-items:center;justify-content:center;font-size:1.8em;margin:0 auto 16px;box-shadow:0 0 32px rgba(0,229,255,0.35);">⚕</div>
+            <h1 style="font-family:'Space Mono',monospace;font-size:1.6em;font-weight:700;letter-spacing:3px;">
+                <span class="neon-cyan">MEDI</span><span class="neon-purple">CAL</span>
+            </h1>
+            <p style="color:var(--muted);margin-top:8px;font-size:0.9em;">System zarządzania wizytami</p>
+        </div>
+
+        <!-- Card -->
+        <div class="glass card" style="border-radius:20px;padding:36px;">
+            <p class="section-title" style="text-align:center;margin-bottom:28px;">Zaloguj się</p>
+
+            <form method="post">
+                {% csrf_token %}
+                {% for field in form %}
+                <div style="margin-bottom:18px;">
+                    <label style="display:block;font-size:0.82em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <p style="color:var(--red);font-size:0.8em;margin-top:6px;">{{ field.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                {% if form.non_field_errors %}
+                <div style="background:rgba(255,68,102,0.08);border:1px solid rgba(255,68,102,0.3);border-radius:10px;padding:12px 16px;margin-bottom:18px;color:var(--red);font-size:0.85em;">
+                    ⚠ {{ form.non_field_errors.0 }}
+                </div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;font-size:0.95em;margin-top:8px;border-radius:12px;">
+                    Zaloguj się →
+                </button>
+            </form>
+
+            <div style="text-align:center;margin-top:24px;padding-top:24px;border-top:1px solid var(--border);">
+                <span style="color:var(--muted);font-size:0.88em;">Nie masz konta? </span>
+                <a href="{% url 'register' %}" style="color:var(--cyan);text-decoration:none;font-size:0.88em;font-weight:600;">Zarejestruj się</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

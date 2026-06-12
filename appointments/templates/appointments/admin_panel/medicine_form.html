@@ -1,0 +1,49 @@
+{% extends "appointments/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+
+<div style="max-width:600px;margin:0 auto;">
+    <div style="margin-bottom:32px;">
+        <p class="section-title">Panel administracyjny</p>
+        <h2 style="font-size:1.8em;font-weight:600;">💊 <span class="neon-cyan">{{ title }}</span></h2>
+    </div>
+
+    <div class="glass card" style="border-radius:20px;padding:32px;">
+        <form method="post">
+            {% csrf_token %}
+
+            <div style="margin-bottom:18px;">
+                <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Nazwa leku <span style="color:var(--cyan);">*</span></label>
+                <input type="text" name="name" value="{{ medicine.name|default:'' }}" placeholder="np. Ibuprofen" required>
+            </div>
+
+            <div style="margin-bottom:18px;">
+                <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Substancja czynna</label>
+                <input type="text" name="active_substance" value="{{ medicine.active_substance|default:'' }}" placeholder="np. Ibuprofenum">
+            </div>
+
+            <div style="margin-bottom:18px;">
+                <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Postać</label>
+                <input type="text" name="form" value="{{ medicine.form|default:'' }}" placeholder="np. tabletki, syrop, kapsułki">
+            </div>
+
+            <div style="margin-bottom:28px;">
+                <label style="display:flex;align-items:center;gap:12px;cursor:pointer;padding:14px 18px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,0.02);">
+                    <input type="checkbox" name="requires_prescription"
+                        {% if medicine.requires_prescription or not medicine %}checked{% endif %}>
+                    <div>
+                        <p style="font-size:0.9em;font-weight:500;">Wydawany wyłącznie na receptę</p>
+                        <p style="font-size:0.8em;color:var(--muted);margin-top:2px;">Odznacz dla leków OTC (bez recepty)</p>
+                    </div>
+                </label>
+            </div>
+
+            <div style="display:flex;gap:12px;">
+                <button type="submit" class="btn btn-primary" style="padding:12px 28px;">💾 Zapisz</button>
+                <a href="{% url 'medicine_list' %}" class="btn btn-outline-cyan">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

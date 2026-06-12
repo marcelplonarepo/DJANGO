@@ -1,0 +1,49 @@
+{% extends "appointments/base.html" %}
+{% block title %}Powiadomienia{% endblock %}
+{% block content %}
+
+<style>
+.notif-card { border-radius:16px; padding:20px 24px; margin-bottom:12px; }
+.notif-card.type-appointment_new       { border-left: 3px solid var(--cyan); }
+.notif-card.type-appointment_confirmed { border-left: 3px solid var(--green); }
+.notif-card.type-appointment_cancelled { border-left: 3px solid var(--red); }
+.notif-card.type-appointment_done      { border-left: 3px solid var(--purple); }
+.notif-card.type-payment_pending       { border-left: 3px solid var(--amber); }
+.notif-card.type-system                { border-left: 3px solid rgba(255,255,255,0.2); }
+.notif-card.unread                     { background: rgba(0,229,255,0.03) !important; }
+</style>
+
+<div style="margin-bottom:32px;">
+    <p class="section-title">Centrum powiadomień</p>
+    <h2 style="font-size:1.8em;font-weight:600;">🔔 <span class="neon-cyan">Powiadomienia</span></h2>
+</div>
+
+{% if notifications %}
+<div>
+    {% for n in notifications %}
+    <div class="glass card notif-card type-{{ n.type }}{% if not n.is_read %} unread{% endif %}">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
+            <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                    <span style="font-weight:600;font-size:0.95em;">{{ n.title }}</span>
+                    <span style="font-family:'Space Mono',monospace;font-size:0.7em;color:var(--muted);padding:2px 8px;border:1px solid var(--border);border-radius:20px;">
+                        {{ n.get_type_display }}
+                    </span>
+                </div>
+                <p style="color:var(--muted);font-size:0.88em;line-height:1.6;">{{ n.message }}</p>
+            </div>
+            <span style="font-family:'Space Mono',monospace;font-size:0.75em;color:var(--muted);white-space:nowrap;padding-top:2px;">
+                {{ n.created_at|date:"d.m.Y H:i" }}
+            </span>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="glass card" style="border-radius:20px;padding:60px;text-align:center;">
+    <p style="font-size:2.5em;margin-bottom:12px;">🔔</p>
+    <p style="color:var(--muted);">Brak powiadomień.</p>
+</div>
+{% endif %}
+
+{% endblock %}

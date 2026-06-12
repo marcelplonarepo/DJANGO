@@ -1,0 +1,54 @@
+{% extends "appointments/base.html" %}
+{% block title %}Oceny lekarzy — Admin{% endblock %}
+{% block content %}
+<style>
+.star-on  { color: var(--amber); }
+.star-off { color: rgba(255,255,255,0.12); }
+</style>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;">
+    <div>
+        <p class="section-title">Panel administracyjny</p>
+        <h2 style="font-size:1.8em;font-weight:600;">⭐ <span class="neon-cyan">Oceny lekarzy</span></h2>
+    </div>
+    <a href="{% url 'admin_panel_home' %}" class="btn btn-outline-cyan">← Wróć</a>
+</div>
+
+<div class="glass card" style="border-radius:20px;padding:0;overflow:hidden;">
+    <table class="neon-table">
+        <thead>
+            <tr><th>Lekarz</th><th>Pacjent</th><th>Ocena</th><th>Komentarz</th><th>Data wizyty</th><th>Widoczna</th></tr>
+        </thead>
+        <tbody>
+            {% for r in reviews %}
+            <tr>
+                <td style="font-weight:500;">Dr. {{ r.appointment.doctor.user.get_full_name }}</td>
+                <td style="color:var(--muted);font-size:0.88em;">{{ r.appointment.patient.user.get_full_name }}</td>
+                <td>
+                    <span style="font-family:'Space Mono',monospace;font-size:1.1em;letter-spacing:2px;">
+                        {% if r.rating >= 1 %}<span class="star-on">★</span>{% else %}<span class="star-off">★</span>{% endif %}
+                        {% if r.rating >= 2 %}<span class="star-on">★</span>{% else %}<span class="star-off">★</span>{% endif %}
+                        {% if r.rating >= 3 %}<span class="star-on">★</span>{% else %}<span class="star-off">★</span>{% endif %}
+                        {% if r.rating >= 4 %}<span class="star-on">★</span>{% else %}<span class="star-off">★</span>{% endif %}
+                        {% if r.rating >= 5 %}<span class="star-on">★</span>{% else %}<span class="star-off">★</span>{% endif %}
+                    </span>
+                    <span style="font-family:'Space Mono',monospace;font-size:0.8em;color:var(--muted);margin-left:6px;">{{ r.rating }}/5</span>
+                </td>
+                <td style="color:var(--muted);font-size:0.85em;max-width:280px;">{{ r.comment|truncatechars:80|default:"—" }}</td>
+                <td style="font-family:'Space Mono',monospace;font-size:0.8em;color:var(--muted);">{{ r.appointment.date_time|date:"d.m.Y" }}</td>
+                <td>
+                    {% if r.is_visible %}
+                    <span class="badge badge-confirmed">✓ Tak</span>
+                    {% else %}
+                    <span class="badge badge-cancelled">✕ Ukryta</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted);">Brak ocen.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

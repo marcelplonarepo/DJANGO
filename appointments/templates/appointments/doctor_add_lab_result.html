@@ -1,0 +1,64 @@
+{% extends "appointments/base.html" %}
+{% block title %}Dodaj wynik badania{% endblock %}
+{% block content %}
+
+<div style="max-width:640px;margin:0 auto;">
+    <div style="margin-bottom:32px;">
+        <p class="section-title">Lekarz</p>
+        <h2 style="font-size:1.8em;font-weight:600;">🔬 Dodaj <span class="neon-cyan">wynik badania</span></h2>
+    </div>
+
+    <div class="glass card" style="border-radius:16px;padding:20px 24px;margin-bottom:20px;border-left:2px solid var(--cyan)!important;">
+        <p style="color:var(--muted);font-size:0.8em;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Wizyta</p>
+        <p style="font-weight:600;">{{ appointment.patient }} · {{ appointment.date_time|date:"d.m.Y H:i" }}</p>
+    </div>
+
+    <div class="glass card" style="border-radius:20px;padding:32px;">
+        <form method="post">
+            {% csrf_token %}
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+                <div>
+                    <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Rodzaj badania</label>
+                    <select name="test_type">
+                        {% for val, label in test_types %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Nazwa badania</label>
+                    <input type="text" name="test_name" placeholder="np. Morfologia z rozmazem" required>
+                </div>
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Opis / komentarz</label>
+                <textarea name="result_text" rows="3" placeholder="Opis słowny wyniku..."></textarea>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+                <div>
+                    <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Wartość</label>
+                    <input type="text" name="result_value" placeholder="np. 12.5">
+                </div>
+                <div>
+                    <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Jednostka</label>
+                    <input type="text" name="unit" placeholder="np. g/dL">
+                </div>
+                <div>
+                    <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Zakres referencyjny</label>
+                    <input type="text" name="reference_range" placeholder="np. 12–16 g/dL">
+                </div>
+            </div>
+            <div style="margin-bottom:24px;">
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                    <input type="checkbox" name="is_abnormal">
+                    <span style="font-size:0.9em;color:var(--red);">⚠ Wynik nieprawidłowy</span>
+                </label>
+            </div>
+            <div style="display:flex;gap:12px;">
+                <button type="submit" class="btn btn-primary" style="padding:12px 28px;">Zapisz wynik →</button>
+                <a href="{% url 'doctor_dashboard' %}" class="btn btn-outline-cyan">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

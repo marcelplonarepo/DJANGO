@@ -1,0 +1,178 @@
+{% extends "appointments/base.html" %}
+{% block title %}Płatność za wizytę{% endblock %}
+{% block content %}
+
+<style>
+.payment-status-paid     { background:rgba(0,255,136,0.06);  border:1px solid rgba(0,255,136,0.2);  border-radius:12px; }
+.payment-status-pending  { background:rgba(251,191,36,0.06); border:1px solid rgba(251,191,36,0.2); border-radius:12px; }
+.payment-status-refunded { background:rgba(255,68,102,0.06); border:1px solid rgba(255,68,102,0.2); border-radius:12px; }
+</style>
+
+<div style="max-width:560px;margin:0 auto;">
+    <div style="margin-bottom:32px;">
+        <p class="section-title">Lekarz</p>
+        <h2 style="font-size:1.8em;font-weight:600;">💳 <span class="neon-cyan">Płatność</span> za wizytę</h2>
+    </div>
+
+    <!-- Info o wizycie -->
+    <div class="glass card" style="border-radius:16px;padding:20px 24px;margin-bottom:20px;border-left:2px solid var(--amber);">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Pacjent</p>
+                <p style="font-weight:600;">{{ appointment.patient.user.get_full_name }}</p>
+            </div>
+            <div>
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Data wizyty</p>
+                <p style="font-family:'Space Mono',monospace;font-size:0.9em;">{{ appointment.date_time|date:"d.m.Y H:i" }}</p>
+            </div>
+            <div>
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Przychodnia</p>
+                <p style="font-size:0.88em;">
+                    {% if appointment.clinic %}{{ appointment.clinic.name }}{% else %}—{% endif %}
+                </p>
+            </div>
+            <div>
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Czas trwania</p>
+                <p style="font-size:0.88em;">{{ appointment.duration }} min</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formularz płatności -->
+    <div class="glass card" style="border-radius:20px;padding:32px;">
+
+        {% if payment %}
+        <div class="payment-status-{{ payment.status }}" style="display:flex;align-items:center;gap:10px;margin-bottom:24px;padding:14px 18px;">
+            <span style="font-size:1.3em;">
+                {% if payment.status == 'paid' %}✅{% elif payment.status == 'pending' %}⏳{% else %}↩{% endif %}
+            </span>
+            <div>
+                <p style="font-weight:600;font-size:0.9em;">{{ payment.get_status_display }}</p>
+                {% if payment.paid_at %}
+                <p style="color:var(--muted);font-size:0.8em;">Opłacono: {{ payment.paid_at|date:"d.m.Y H:i" }}</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div id="form-area">
+            <div style="margin-bottom:18px;">
+                <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">
+                    Kwota (PLN)
+                </label>
+                {# NAPRAWKA: min="0" zamiast brakującego — 0 jest teraz prawidłową wartością początkową #}
+                {# Płatność tworzy się ze statusem pending/kwota=0; lekarz uzupełnia tutaj  #}
+                <input type="number" id="f-amount" step="0.01" min="0"
+                       placeholder="np. 150.00"
+                       value="{{ payment.amount|default:'0.00' }}">
+                <p style="font-size:0.75em;color:var(--muted);margin-top:5px;">
+                    Wpisz 0 jeśli wizyta jest bezpłatna (np. NFZ bez dopłaty).
+                </p>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+                <div>
+                    <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Metoda</label>
+                    <select id="f-method">
+                        <option value="cash"  {% if payment.method == 'cash'   %}selected{% endif %}>Gotówka</option>
+                        <option value="card"  {% if payment.method == 'card'   %}selected{% endif %}>Karta</option>
+                        <option value="nfz"   {% if payment.method == 'nfz'    %}selected{% endif %}>NFZ</option>
+                        <option value="online"{% if payment.method == 'online' %}selected{% endif %}>Online</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Status</label>
+                    <select id="f-status">
+                        <option value="pending" {% if payment.status == 'pending'  %}selected{% endif %}>Oczekująca</option>
+                        <option value="paid"    {% if payment.status == 'paid'     %}selected{% endif %}>Opłacona</option>
+                        <option value="refunded"{% if payment.status == 'refunded' %}selected{% endif %}>Zwrócona</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex;gap:12px;">
+                <button id="save-btn" class="btn btn-primary" style="padding:12px 28px;">💾 Zapisz</button>
+                <a href="{% url 'doctor_dashboard' %}" class="btn btn-outline-cyan">← Wróć</a>
+            </div>
+            <p id="save-status" style="font-size:0.85em;margin-top:12px;display:none;"></p>
+        </div>
+    </div>
+</div>
+
+<div id="js-data"
+     data-pk="{{ appointment.pk }}"
+     data-csrf="{{ csrf_token }}"
+     style="display:none;"></div>
+
+<script>
+(function () {
+    var CSRF = document.getElementById('js-data').dataset.csrf;
+    var PK   = document.getElementById('js-data').dataset.pk;
+
+    document.getElementById('save-btn').addEventListener('click', function () {
+        var btn      = this;
+        var statusEl = document.getElementById('save-status');
+
+        // Walidacja po stronie klienta
+        var amountVal = parseFloat(document.getElementById('f-amount').value);
+        if (isNaN(amountVal) || amountVal < 0) {
+            statusEl.textContent   = '⚠ Kwota musi być liczbą nieujemną.';
+            statusEl.style.color   = 'var(--red)';
+            statusEl.style.display = 'block';
+            return;
+        }
+
+        btn.disabled    = true;
+        btn.textContent = 'Zapisywanie…';
+        statusEl.style.display = 'none';
+
+        var fd = new FormData();
+        fd.append('csrfmiddlewaretoken', CSRF);
+        fd.append('amount', document.getElementById('f-amount').value);
+        fd.append('method', document.getElementById('f-method').value);
+        fd.append('status', document.getElementById('f-status').value);
+
+        fetch('/doctor/payment/' + PK + '/save/', {
+            method:  'POST',
+            headers: {'X-Requested-With': 'XMLHttpRequest'},
+            body:    fd,
+        })
+        .then(function (r) {
+            if (!r.ok) {
+                return r.json().then(function(e) { throw new Error(e.error || 'HTTP ' + r.status); });
+            }
+            return r.json();
+        })
+        .then(function (data) {
+            if (data.ok) {
+                statusEl.textContent = '✅ Płatność zapisana.';
+                statusEl.style.color = 'var(--green)';
+
+                var bannerWrap = document.querySelector('[class^="payment-status-"]');
+                if (bannerWrap) {
+                    var newStatus = document.getElementById('f-status').value;
+                    var labels = {pending:'Oczekująca', paid:'Opłacona', refunded:'Zwrócona'};
+                    var icons  = {pending:'⏳', paid:'✅', refunded:'↩'};
+                    bannerWrap.className = 'payment-status-' + newStatus;
+                    bannerWrap.querySelector('span').textContent = icons[newStatus] || '';
+                    bannerWrap.querySelector('p').textContent    = labels[newStatus] || newStatus;
+                }
+            } else {
+                statusEl.textContent = '⚠ ' + (data.error || 'Błąd.');
+                statusEl.style.color = 'var(--red)';
+            }
+            statusEl.style.display = 'block';
+        })
+        .catch(function (err) {
+            statusEl.textContent   = '⚠ ' + (err.message || 'Błąd połączenia.');
+            statusEl.style.color   = 'var(--red)';
+            statusEl.style.display = 'block';
+        })
+        .finally(function () {
+            btn.disabled    = false;
+            btn.textContent = '💾 Zapisz';
+        });
+    });
+}());
+</script>
+{% endblock %}

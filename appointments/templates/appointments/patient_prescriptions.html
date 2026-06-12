@@ -1,0 +1,51 @@
+{% extends "appointments/base.html" %}
+{% block title %}Moje recepty{% endblock %}
+{% block content %}
+
+<div style="margin-bottom:32px;">
+    <p class="section-title">Pacjent</p>
+    <h2 style="font-size:1.8em;font-weight:600;">💊 Moje <span class="neon-cyan">recepty</span></h2>
+</div>
+
+{% if prescriptions %}
+<div style="display:flex;flex-direction:column;gap:16px;">
+    {% for rx in prescriptions %}
+    <div class="glass card" style="border-radius:20px;padding:0;overflow:hidden;">
+        <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+            <div>
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Dr. {{ rx.appointment.doctor.user.get_full_name }}</p>
+                <p style="font-weight:600;">Recepta #{{ rx.pk }}</p>
+                <p style="color:var(--muted);font-size:0.83em;margin-top:2px;">Wystawiona: {{ rx.issued_at|date:"d.m.Y" }} · Ważna do: <span style="color:var(--amber);">{{ rx.valid_until|date:"d.m.Y" }}</span></p>
+            </div>
+            <span class="badge badge-{% if rx.status == 'issued' %}confirmed{% elif rx.status == 'dispensed' %}done{% else %}cancelled{% endif %}">
+                {{ rx.get_status_display }}
+            </span>
+        </div>
+        <div style="padding:20px 24px;">
+            <table class="neon-table">
+                <thead><tr><th>Lek</th><th>Substancja czynna</th><th>Dawkowanie</th><th>Ilość</th></tr></thead>
+                <tbody>
+                    {% for item in rx.items.all %}
+                    <tr>
+                        <td style="font-weight:500;">{{ item.medicine.name }}</td>
+                        <td style="color:var(--muted);font-size:0.85em;">{{ item.medicine.active_substance|default:"—" }}</td>
+                        <td><span style="font-family:'Space Mono',monospace;font-size:0.85em;color:var(--cyan);">{{ item.dosage }}</span></td>
+                        <td style="color:var(--muted);font-size:0.85em;">{{ item.quantity }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" style="color:var(--muted);text-align:center;">Brak pozycji.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if rx.notes %}<p style="color:var(--muted);font-size:0.85em;margin-top:14px;">📝 {{ rx.notes }}</p>{% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="glass card" style="border-radius:20px;padding:60px;text-align:center;">
+    <p style="font-size:2.5em;margin-bottom:12px;">💊</p>
+    <p style="color:var(--muted);">Brak recept.</p>
+</div>
+{% endif %}
+{% endblock %}

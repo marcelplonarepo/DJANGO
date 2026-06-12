@@ -1,0 +1,147 @@
+{% extends "appointments/base.html" %}
+{% block title %}Panel administracyjny{% endblock %}
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;">
+    <div>
+        <p class="section-title">Panel administracyjny</p>
+        <h2 style="font-size:1.8em;font-weight:600;">Zarządzanie placówkami</h2>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:28px;">
+    <div class="glass card" style="padding:22px;border-radius:18px;border-left:2px solid var(--cyan)!important;">
+        <p style="color:var(--muted);text-transform:uppercase;font-size:0.78em;font-family:'Space Mono',monospace;letter-spacing:1px;">Szpitale</p>
+        <p style="font-size:2.2em;font-weight:700;color:var(--cyan);font-family:'Space Mono',monospace;margin:8px 0;">{{ hospitals_count }}</p>
+        <a href="{% url 'hospital_list' %}" class="btn btn-outline-cyan" style="width:100%;justify-content:center;">Przejdź →</a>
+    </div>
+    <div class="glass card" style="padding:22px;border-radius:18px;border-left:2px solid var(--purple)!important;">
+        <p style="color:var(--muted);text-transform:uppercase;font-size:0.78em;font-family:'Space Mono',monospace;letter-spacing:1px;">Przychodnie</p>
+        <p style="font-size:2.2em;font-weight:700;color:var(--purple);font-family:'Space Mono',monospace;margin:8px 0;">{{ clinics_count }}</p>
+        <a href="{% url 'clinic_list' %}" class="btn btn-outline-cyan" style="width:100%;justify-content:center;">Przejdź →</a>
+    </div>
+    <div class="glass card" style="padding:22px;border-radius:18px;border-left:2px solid var(--amber)!important;">
+        <p style="color:var(--muted);text-transform:uppercase;font-size:0.78em;font-family:'Space Mono',monospace;letter-spacing:1px;">Płatności</p>
+        <p style="font-size:2.2em;font-weight:700;color:var(--amber);font-family:'Space Mono',monospace;margin:8px 0;">💳</p>
+        <a href="{% url 'admin_payments' %}" class="btn btn-outline-cyan" style="width:100%;justify-content:center;">Przejdź →</a>
+    </div>
+    <div class="glass card" style="padding:22px;border-radius:18px;border-left:2px solid var(--green)!important;">
+        <p style="color:var(--muted);text-transform:uppercase;font-size:0.78em;font-family:'Space Mono',monospace;letter-spacing:1px;">Oceny lekarzy</p>
+        <p style="font-size:2.2em;font-weight:700;color:var(--green);font-family:'Space Mono',monospace;margin:8px 0;">⭐</p>
+        <a href="{% url 'admin_reviews' %}" class="btn btn-outline-cyan" style="width:100%;justify-content:center;">Przejdź →</a>
+    </div>
+    <div class="glass card" style="padding:22px;border-radius:18px;border-left:2px solid var(--red)!important;">
+        <p style="color:var(--muted);text-transform:uppercase;font-size:0.78em;font-family:'Space Mono',monospace;letter-spacing:1px;">Leki</p>
+        <p style="font-size:2.2em;font-weight:700;color:var(--red);font-family:'Space Mono',monospace;margin:8px 0;">{{ medicines_count }}</p>
+        <a href="{% url 'medicine_list' %}" class="btn btn-outline-cyan" style="width:100%;justify-content:center;">Przejdź →</a>
+    </div>
+</div>
+
+<!-- Trigger log shortcut -->
+<div class="glass card" style="border-radius:16px;padding:20px 24px;margin-bottom:28px;border-left:2px solid var(--purple)!important;display:flex;align-items:center;justify-content:space-between;">
+    <div>
+        <p style="font-family:'Space Mono',monospace;font-size:0.72em;letter-spacing:2px;color:var(--purple);text-transform:uppercase;margin-bottom:4px;">Logi</p>
+        <p style="font-weight:600;font-size:0.95em;">Historia automatycznych zmian statusów wizyt</p>
+        <p style="color:var(--muted);font-size:0.82em;margin-top:3px;">Każda zmiana statusu jest rejestrowana przez sygnał <code style="font-family:'Space Mono',monospace;">pre_save</code></p>
+    </div>
+    <a href="{% url 'admin_status_logs' %}" class="btn btn-outline-cyan" style="white-space:nowrap;">📋 Zobacz logi →</a>
+</div>
+
+<div class="glass card" style="padding:24px;border-radius:22px;margin-bottom:24px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <div>
+            <p class="section-title" style="margin-bottom:6px;">Podgląd danych</p>
+            <h3 style="margin:0;font-size:1.2em;font-weight:600;">Ostatnio dodane szpitale i przychodnie</h3>
+        </div>
+        <div style="font-size:0.9em;color:var(--muted);">
+            szybki podgląd bazy
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+        <!-- Szpitale -->
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:18px;padding:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                <h4 style="margin:0;font-size:1.05em;font-weight:600;">Szpitale</h4>
+                <a href="{% url 'hospital_list' %}" class="btn btn-outline-cyan" style="padding:8px 14px;font-size:0.85em;">
+                    Zobacz wszystkie
+                </a>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+                {% for hospital in hospitals %}
+                    <a href="{% url 'hospital_detail' hospital.pk %}"
+                       style="text-decoration:none;color:inherit;display:block;">
+                        <div style="padding:14px 15px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);transition:all .2s ease;">
+                            <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+                                <div style="min-width:0;">
+                                    <div style="font-weight:600;font-size:0.98em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                        {{ hospital.name }}
+                                    </div>
+                                    <div style="color:var(--muted);font-size:0.85em;margin-top:4px;">
+                                        {{ hospital.address }}
+                                    </div>
+                                </div>
+
+                                <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                                    <span class="badge" style="background:rgba(0,255,255,0.12);color:var(--cyan);">
+                                        {{ hospital.city }}
+                                    </span>
+                                    <span style="font-size:0.8em;color:var(--muted);">
+                                        {{ hospital.clinics.count }} przychodni
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                {% empty %}
+                    <div style="padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:14px;">
+                        Brak szpitali.
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Przychodnie -->
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:18px;padding:18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                <h4 style="margin:0;font-size:1.05em;font-weight:600;">Przychodnie</h4>
+                <a href="{% url 'clinic_list' %}" class="btn btn-outline-cyan" style="padding:8px 14px;font-size:0.85em;">
+                    Zobacz wszystkie
+                </a>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+                {% for clinic in clinics %}
+                    <div style="padding:14px 15px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);">
+                        <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
+                            <div style="min-width:0;">
+                                <div style="font-weight:600;font-size:0.98em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                    {{ clinic.name }}
+                                </div>
+                                <div style="color:var(--muted);font-size:0.85em;margin-top:4px;">
+                                    {{ clinic.specialization }}
+                                </div>
+                            </div>
+
+                            <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                                <span class="badge" style="background:rgba(180,120,255,0.12);color:var(--purple);">
+                                    {{ clinic.hospital.city }}
+                                </span>
+                                <span style="font-size:0.8em;color:var(--muted);text-align:right;">
+                                    {{ clinic.hospital.name }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div style="padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:14px;">
+                        Brak przychodni.
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

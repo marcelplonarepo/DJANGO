@@ -1,0 +1,54 @@
+{% extends "appointments/base.html" %}
+{% block title %}Leki{% endblock %}
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;">
+    <div>
+        <p class="section-title">Panel administracyjny</p>
+        <h2 style="font-size:1.8em;font-weight:600;">💊 <span class="neon-cyan">Słownik leków</span></h2>
+    </div>
+    <div style="display:flex;gap:10px;">
+        <a href="{% url 'admin_panel_home' %}" class="btn btn-outline-cyan">← Wróć</a>
+        <a href="{% url 'medicine_create' %}" class="btn btn-primary">+ Dodaj lek</a>
+    </div>
+</div>
+
+<form method="get" style="margin-bottom:20px;">
+    <input type="text" name="q" value="{{ q }}" placeholder="Szukaj po nazwie lub substancji czynnej">
+</form>
+
+<div class="glass card" style="border-radius:20px;padding:0;overflow:hidden;">
+    <table class="neon-table">
+        <thead>
+            <tr><th>Nazwa</th><th>Substancja czynna</th><th>Postać</th><th>Na receptę</th><th>Akcje</th></tr>
+        </thead>
+        <tbody>
+            {% for m in medicines %}
+            <tr>
+                <td style="font-weight:600;">{{ m.name }}</td>
+                <td style="color:var(--muted);font-size:0.88em;">{{ m.active_substance|default:"—" }}</td>
+                <td style="color:var(--muted);font-size:0.88em;">{{ m.form|default:"—" }}</td>
+                <td>
+                    {% if m.requires_prescription %}
+                    <span class="badge badge-confirmed">✓ Tak</span>
+                    {% else %}
+                    <span class="badge badge-cancelled">✕ Nie</span>
+                    {% endif %}
+                </td>
+                <td style="display:flex;gap:8px;">
+                    <a href="{% url 'medicine_update' m.pk %}" class="btn btn-outline-cyan">Edytuj</a>
+                    <form method="post" action="{% url 'medicine_delete' m.pk %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-red"
+                                onclick="return confirm('Usunąć lek {{ m.name }}?')">Usuń</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" style="text-align:center;padding:40px;color:var(--muted);">Brak leków. <a href="{% url 'medicine_create' %}" style="color:var(--cyan);">Dodaj pierwszy →</a></td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

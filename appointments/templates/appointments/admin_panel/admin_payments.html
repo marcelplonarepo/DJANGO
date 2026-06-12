@@ -1,0 +1,67 @@
+{% extends "appointments/base.html" %}
+{% block title %}Płatności — Admin{% endblock %}
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;">
+    <div>
+        <p class="section-title">Panel administracyjny</p>
+        <h2 style="font-size:1.8em;font-weight:600;">💳 <span class="neon-cyan">Płatności</span></h2>
+    </div>
+    <a href="{% url 'admin_panel_home' %}" class="btn btn-outline-cyan">← Wróć</a>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:28px;">
+    <div class="glass card" style="border-radius:16px;padding:20px;border-left:2px solid var(--amber);">
+        <p style="color:var(--muted);font-size:0.78em;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Oczekujące</p>
+        <p style="font-size:2em;font-weight:700;color:var(--amber);font-family:'Space Mono',monospace;margin-top:6px;">
+            {% for p in payments %}{% if p.status == 'pending' %}{% with x=forloop.counter %}{% endwith %}{% endif %}{% endfor %}
+            {{ payments|length }}
+        </p>
+    </div>
+    <div class="glass card" style="border-radius:16px;padding:20px;border-left:2px solid var(--green);">
+        <p style="color:var(--muted);font-size:0.78em;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Wszystkich</p>
+        <p style="font-size:2em;font-weight:700;color:var(--green);font-family:'Space Mono',monospace;margin-top:6px;">{{ payments|length }}</p>
+    </div>
+</div>
+
+<div class="glass card" style="border-radius:20px;padding:0;overflow:hidden;">
+    <table class="neon-table">
+        <thead>
+            <tr><th>#</th><th>Pacjent</th><th>Lekarz</th><th>Data wizyty</th><th>Kwota</th><th>Metoda</th><th>Status</th><th>Utworzona</th></tr>
+        </thead>
+        <tbody>
+            {% for p in payments %}
+            <tr>
+                <td style="font-family:'Space Mono',monospace;color:var(--muted);font-size:0.8em;">#{{ p.pk }}</td>
+                <td>{{ p.appointment.patient.user.get_full_name }}</td>
+                <td style="color:var(--muted);font-size:0.85em;">Dr. {{ p.appointment.doctor.user.get_full_name }}</td>
+                <td style="font-family:'Space Mono',monospace;font-size:0.82em;color:var(--muted);">{{ p.appointment.date_time|date:"d.m.Y H:i" }}</td>
+                <td>
+                    {% if p.status == 'paid' %}
+                    <span style="font-family:'Space Mono',monospace;font-weight:700;color:var(--green);">{{ p.amount }} PLN</span>
+                    {% elif p.status == 'pending' %}
+                    <span style="font-family:'Space Mono',monospace;font-weight:700;color:var(--amber);">{{ p.amount }} PLN</span>
+                    {% else %}
+                    <span style="font-family:'Space Mono',monospace;font-weight:700;color:var(--muted);">{{ p.amount }} PLN</span>
+                    {% endif %}
+                </td>
+                <td style="font-size:0.85em;">{{ p.get_method_display }}</td>
+                <td>
+                    {% if p.status == 'paid' %}
+                    <span class="badge badge-confirmed">{{ p.get_status_display }}</span>
+                    {% elif p.status == 'pending' %}
+                    <span class="badge badge-pending">{{ p.get_status_display }}</span>
+                    {% else %}
+                    <span class="badge badge-cancelled">{{ p.get_status_display }}</span>
+                    {% endif %}
+                </td>
+                <td style="font-family:'Space Mono',monospace;font-size:0.8em;color:var(--muted);">{{ p.created_at|date:"d.m.Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted);">Brak płatności.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends "appointments/base.html" %}
+{% block title %}Oceń wizytę{% endblock %}
+{% block content %}
+
+<div style="max-width:560px;margin:0 auto;">
+    <div style="margin-bottom:32px;">
+        <p class="section-title">Pacjent</p>
+        <h2 style="font-size:1.8em;font-weight:600;">⭐ Oceń <span class="neon-cyan">wizytę</span></h2>
+    </div>
+
+    <div class="glass card" style="border-radius:20px;padding:32px;">
+        <div style="margin-bottom:24px;padding:18px;background:rgba(255,255,255,0.02);border-radius:12px;border:1px solid var(--border);">
+            <p style="color:var(--muted);font-size:0.8em;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">Wizyta</p>
+            <p style="font-weight:600;">Dr. {{ appointment.doctor.user.get_full_name }}</p>
+            <p style="color:var(--muted);font-size:0.88em;">{{ appointment.date_time|date:"d.m.Y H:i" }}</p>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div style="margin-bottom:28px;">
+                <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:14px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Ocena</label>
+                <div style="display:flex;gap:8px;" id="stars">
+                    {% for i in '12345'|make_list %}
+                    <label style="cursor:pointer;font-size:2.2em;transition:transform 0.1s;" title="{{ i }} gwiazdka">
+                        <input type="radio" name="rating" value="{{ i }}" style="display:none;" required>
+                        <span class="star" data-val="{{ i }}" style="color:rgba(255,255,255,0.15);transition:color 0.15s;">★</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="margin-bottom:24px;">
+                <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:8px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Komentarz (opcjonalnie)</label>
+                <textarea name="comment" rows="4" placeholder="Opisz swoje doświadczenie z wizytą..."></textarea>
+            </div>
+
+            <div style="display:flex;gap:12px;">
+                <button type="submit" class="btn btn-primary" style="padding:12px 28px;">Wyślij ocenę →</button>
+                <a href="{% url 'patient_dashboard' %}" class="btn btn-outline-cyan">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const stars = document.querySelectorAll('.star');
+function paint(val) {
+    stars.forEach(s => {
+        s.style.color = parseInt(s.dataset.val) <= val ? 'var(--amber)' : 'rgba(255,255,255,0.15)';
+    });
+}
+stars.forEach(s => {
+    s.addEventListener('mouseover', () => paint(parseInt(s.dataset.val)));
+    s.addEventListener('click', () => {
+        s.closest('label').querySelector('input').checked = true;
+        paint(parseInt(s.dataset.val));
+    });
+});
+document.getElementById('stars').addEventListener('mouseleave', () => {
+    const checked = document.querySelector('input[name="rating"]:checked');
+    paint(checked ? parseInt(checked.value) : 0);
+});
+</script>
+{% endblock %}

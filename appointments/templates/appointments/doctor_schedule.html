@@ -1,0 +1,124 @@
+{% extends "appointments/base.html" %}
+{% block title %}Harmonogram{% endblock %}
+{% block content %}
+
+<div style="margin-bottom:32px;">
+    <p class="section-title">Lekarz</p>
+    <h2 style="font-size:1.8em;font-weight:600;">⚙ <span class="neon-cyan">Harmonogram</span></h2>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px;">
+
+    <!-- Ustawienia wizyt -->
+    <div class="glass card" style="border-radius:20px;">
+        <p class="section-title" style="margin-bottom:20px;">🔧 Ustawienia wizyt</p>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in settings_form %}
+            <div style="margin-bottom:16px;">
+                <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <button name="settings" type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;">Zapisz</button>
+        </form>
+    </div>
+
+    <!-- Przychodnie -->
+    <div class="glass card" style="border-radius:20px;overflow-y:auto;max-height:500px;">
+        <p class="section-title" style="margin-bottom:20px;">🏥 Moje przychodnie</p>
+        <form method="post">
+            {% csrf_token %}
+            {% for hospital in hospitals %}
+                {% if hospital.clinics.all %}
+                <details style="margin-bottom:12px;border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+                    <summary style="padding:14px 16px;cursor:pointer;font-weight:600;font-size:0.9em;list-style:none;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.02);">
+                        <span>🏥 {{ hospital.name }}</span>
+                        <span style="color:var(--muted);font-size:0.8em;font-weight:400;">{{ hospital.city }}</span>
+                    </summary>
+                    <div style="padding:14px 16px;border-top:1px solid var(--border);">
+                        {% for clinic in hospital.clinics.all %}
+                        <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background 0.2s;margin-bottom:4px;" onmouseover="this.style.background='rgba(0,229,255,0.04)'" onmouseout="this.style.background='transparent'">
+                            <input type="checkbox" name="clinics" value="{{ clinic.pk }}"
+                                {% if clinic in request.user.doctor_profile.clinics.all %}checked{% endif %}>
+                            <div>
+                                <div style="font-size:0.9em;font-weight:500;">{{ clinic.name }}</div>
+                                <div style="font-size:0.78em;color:var(--muted);">{{ clinic.specialization }}</div>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </details>
+                {% endif %}
+            {% empty %}
+                <p style="color:var(--muted);font-size:0.9em;">Brak szpitali w systemie.</p>
+            {% endfor %}
+            {% if hospitals %}
+            <button name="save_clinics" type="submit" class="btn btn-outline-cyan" style="width:100%;justify-content:center;margin-top:8px;">💾 Zapisz</button>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Harmonogram per przychodnia -->
+<p class="section-title" style="margin-bottom:20px;">🕐 Godziny pracy</p>
+
+{% if schedule_data %}
+    {% for data in schedule_data %}
+    <div class="glass card" style="border-radius:20px;padding:0;overflow:hidden;margin-bottom:16px;">
+        <!-- Header przychodni -->
+        <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(168,85,247,0.04);">
+            <div>
+                <p style="font-size:0.75em;color:var(--purple);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">{{ data.clinic.hospital.name }} · {{ data.clinic.hospital.city }}</p>
+                <h3 style="font-size:1em;font-weight:600;">🩺 {{ data.clinic.name }} <span style="color:var(--muted);font-weight:400;font-size:0.85em;">({{ data.clinic.specialization }})</span></h3>
+            </div>
+        </div>
+
+        <div style="padding:20px 24px;">
+            <!-- Tabela bloków -->
+            {% if data.hours %}
+            <table class="neon-table" style="margin-bottom:20px;">
+                <thead><tr><th>Dzień</th><th>Od</th><th>Do</th><th>Akcja</th></tr></thead>
+                <tbody>
+                    {% for wh in data.hours %}
+                    <tr>
+                        <td style="font-weight:500;">{{ wh.get_day_of_week_display }}</td>
+                        <td><span style="font-family:'Space Mono',monospace;color:var(--cyan);">{{ wh.start_time|time:"H:i" }}</span></td>
+                        <td><span style="font-family:'Space Mono',monospace;color:var(--muted);">{{ wh.end_time|time:"H:i" }}</span></td>
+                        <td>
+                            <a href="{% url 'delete_working_hours' wh.pk %}"
+                               class="btn btn-outline-red"
+                               onclick="return confirm('Usunąć blok?')">✕ Usuń</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color:var(--muted);font-size:0.88em;margin-bottom:16px;">Brak godzin — dodaj poniżej.</p>
+            {% endif %}
+
+            <!-- Formularz dodawania -->
+            <form method="post" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;padding:16px;border-radius:12px;background:rgba(255,255,255,0.02);border:1px solid var(--border);">
+                {% csrf_token %}
+                <input type="hidden" name="clinic_id" value="{{ data.clinic.pk }}">
+                <input type="hidden" name="add_hours" value="1">
+                {% for field in data.form %}
+                <div style="flex:1;min-width:140px;">
+                    <label style="display:block;font-size:0.75em;color:var(--muted);margin-bottom:6px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<p style="color:var(--red);font-size:0.78em;margin-top:4px;">{{ field.errors.0 }}</p>{% endif %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-outline-cyan" style="white-space:nowrap;">+ Dodaj</button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+<div class="glass card" style="border-radius:20px;padding:48px;text-align:center;">
+    <p style="font-size:2em;margin-bottom:12px;">🏥</p>
+    <p style="color:var(--muted);">Najpierw przypisz się do przychodni powyżej.</p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "appointments/base.html" %}
+{% block title %}Wystaw receptę{% endblock %}
+{% block content %}
+
+<div style="max-width:780px;margin:0 auto;">
+    <div style="margin-bottom:32px;">
+        <p class="section-title">Lekarz</p>
+        <h2 style="font-size:1.8em;font-weight:600;">💊 Wystaw <span class="neon-cyan">receptę</span></h2>
+    </div>
+
+    <div class="glass card" style="border-radius:16px;padding:20px 24px;margin-bottom:20px;border-left:2px solid var(--purple);">
+        <p style="color:var(--muted);font-size:0.8em;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Wizyta</p>
+        <p style="font-weight:600;">{{ appointment.patient }} &middot; {{ appointment.date_time|date:"d.m.Y H:i" }}</p>
+    </div>
+
+    <div class="glass card" style="border-radius:20px;padding:32px;">
+        <form method="post" id="rx-form">
+            {% csrf_token %}
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;">
+                <div>
+                    <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Ważność (dni)</label>
+                    <input type="number" name="valid_days" value="30" min="1" max="365">
+                </div>
+                <div>
+                    <label style="display:block;font-size:0.8em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Uwagi</label>
+                    <input type="text" name="notes" placeholder="Opcjonalne uwagi do recepty">
+                </div>
+            </div>
+
+            <p class="section-title" style="margin-bottom:16px;">Leki</p>
+            <div id="items-container" style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px;"></div>
+            <button type="button" onclick="addItem()" class="btn btn-outline-cyan" style="margin-bottom:24px;">+ Dodaj lek</button>
+
+            <div style="display:flex;gap:12px;">
+                <button type="submit" class="btn btn-primary" style="padding:12px 28px;">Wystaw receptę &rarr;</button>
+                <a href="{% url 'doctor_dashboard' %}" class="btn btn-outline-cyan">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="medicines-data" style="display:none;">
+{% for m in medicines %}{{ m.pk }}|{{ m.name|escapejs }}|{{ m.active_substance|escapejs }}{% if not forloop.last %};;{% endif %}{% endfor %}
+</div>
+
+<script>
+(function () {
+    var raw = document.getElementById('medicines-data').textContent.trim();
+    var MEDICINES = [];
+    if (raw) {
+        raw.split(';;').forEach(function (entry) {
+            var parts = entry.split('|');
+            MEDICINES.push({ id: parts[0], name: parts[1], substance: parts[2] || '' });
+        });
+    }
+
+    function buildOptions() {
+        var html = '<option value="">-- wybierz --</option>';
+        MEDICINES.forEach(function (m) {
+            var label = m.name + (m.substance ? ' (' + m.substance + ')' : '');
+            html += '<option value="' + m.id + '">' + label + '</option>';
+        });
+        return html;
+    }
+
+    var LABEL_STYLE = 'display:block;font-size:0.75em;color:var(--muted);margin-bottom:6px;'
+                    + 'font-family:Space Mono,monospace;letter-spacing:1px;text-transform:uppercase;';
+
+    window.addItem = function () {
+        var c = document.getElementById('items-container');
+        var row = document.createElement('div');
+        row.style.cssText = 'display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px;align-items:end;'
+                          + 'padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);'
+                          + 'background:rgba(255,255,255,0.02);';
+
+        var col1 = document.createElement('div');
+        col1.innerHTML = '<label style="' + LABEL_STYLE + '">Lek</label>'
+                       + '<select name="medicine_id">' + buildOptions() + '</select>';
+
+        var col2 = document.createElement('div');
+        col2.innerHTML = '<label style="' + LABEL_STYLE + '">Dawkowanie</label>'
+                       + '<input type="text" name="dosage" placeholder="np. 2x1 tabletka">';
+
+        var col3 = document.createElement('div');
+        col3.innerHTML = '<label style="' + LABEL_STYLE + '">Ilo&#347;</label>'
+                       + '<input type="text" name="quantity" placeholder="np. 1 op.">';
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-outline-red';
+        btn.style.marginBottom = '0';
+        btn.textContent = '✕';
+        btn.onclick = function () { row.parentNode.removeChild(row); };
+
+        row.appendChild(col1);
+        row.appendChild(col2);
+        row.appendChild(col3);
+        row.appendChild(btn);
+        c.appendChild(row);
+    };
+
+    window.addItem();
+}());
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "appointments/base.html" %}
+{% block title %}Szpitale{% endblock %}
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <div>
+        <p class="section-title">Szpitale</p>
+        <h2 style="font-size:1.8em;font-weight:600;">Lista szpitali</h2>
+    </div>
+    <a href="{% url 'hospital_create' %}" class="btn btn-primary">+ Dodaj szpital</a>
+</div>
+
+<form method="get" style="margin-bottom:20px;">
+    <input type="text" name="q" value="{{ q }}" placeholder="Szukaj po nazwie, mieście lub adresie"
+           style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:transparent;color:inherit;">
+</form>
+
+<div class="glass card" style="padding:0;border-radius:18px;overflow:hidden;">
+    <table class="neon-table">
+        <thead>
+            <tr>
+                <th>Nazwa</th>
+                <th>Miasto</th>
+                <th>Adres</th>
+                <th>Przychodnie</th>
+                <th>Akcje</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for hospital in hospitals %}
+            <tr>
+                <td>
+                    <a href="{% url 'hospital_detail' hospital.pk %}" style="font-weight:600;">
+                        {{ hospital.name }}
+                    </a>
+                </td>
+                <td>{{ hospital.city }}</td>
+                <td>{{ hospital.address }}</td>
+                <td>{{ hospital.clinics.count }}</td>
+                <td>
+                    <a class="btn btn-outline-cyan" href="{% url 'hospital_update' hospital.pk %}">Edytuj</a>
+                    <form method="post" action="{% url 'hospital_delete' hospital.pk %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-red"
+                                onclick="return confirm('Usunąć szpital i wszystkie jego powiązania?')">
+                            Usuń
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" style="text-align:center;padding:30px;">Brak szpitali.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "appointments/base.html" %}
+{% block title %}MediCal — System zarządzania wizytami{% endblock %}
+{% block content %}
+
+<!-- Własna nawigacja na stronie głównej -->
+<div style="position:fixed;top:0;left:0;right:0;z-index:50;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:rgba(7,7,15,0.8);border-bottom:1px solid rgba(0,229,255,0.1);">
+    <div style="max-width:1280px;margin:0 auto;padding:0 28px;height:64px;display:flex;align-items:center;justify-content:space-between;">
+        <!-- Logo -->
+        <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#0096c7,#a855f7);display:flex;align-items:center;justify-content:center;font-size:1.1em;box-shadow:0 0 16px rgba(0,229,255,0.3);">⚕</div>
+            <span style="font-family:'Space Mono',monospace;font-weight:700;font-size:1.05em;letter-spacing:2px;">
+                <span class="neon-cyan">MEDI</span><span class="neon-purple">CAL</span>
+            </span>
+        </div>
+        <!-- Przyciski nawigacji -->
+        <div style="display:flex;align-items:center;gap:10px;">
+            <a href="{% url 'login' %}" class="btn btn-outline-cyan" style="padding:8px 20px;font-size:0.88em;">Zaloguj się</a>
+            <a href="{% url 'register' %}" class="btn btn-primary" style="padding:8px 20px;font-size:0.88em;">Zarejestruj się →</a>
+        </div>
+    </div>
+</div>
+
+<!-- Spacer pod fixed nav -->
+<div style="height:64px;"></div>
+
+<!-- HERO -->
+<section style="min-height:88vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:60px 20px;">
+    <div style="max-width:760px;">
+        <!-- Badge -->
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:20px;border:1px solid rgba(0,229,255,0.25);background:rgba(0,229,255,0.04);margin-bottom:32px;">
+            <span style="width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);display:inline-block;"></span>
+            <span style="font-family:'Space Mono',monospace;font-size:0.72em;letter-spacing:2px;color:var(--cyan);text-transform:uppercase;">System aktywny</span>
+        </div>
+
+        <!-- Nagłówek -->
+        <h1 style="font-size:clamp(2.4em,6vw,4em);font-weight:700;line-height:1.15;margin-bottom:24px;letter-spacing:-0.5px;">
+            Zarządzaj wizytami<br>
+            <span class="neon-cyan">lekarskimi</span> w jednym<br>
+            <span class="neon-purple">miejscu</span>
+        </h1>
+
+        <p style="color:var(--muted);font-size:1.05em;line-height:1.75;max-width:560px;margin:0 auto 40px;">
+            MediCal łączy pacjentów z lekarzami. Umawiaj wizyty online, zarządzaj harmonogramem i śledź historię leczenia — wszystko w jednej aplikacji.
+        </p>
+
+        <!-- CTA -->
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;">
+            <a href="{% url 'register' %}" class="btn btn-primary" style="padding:14px 32px;font-size:1em;border-radius:14px;">
+                Rozpocznij za darmo →
+            </a>
+            <a href="{% url 'login' %}" class="btn btn-outline-cyan" style="padding:14px 32px;font-size:1em;border-radius:14px;">
+                Mam już konto
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- FEATURES -->
+<section style="padding:80px 0 60px;">
+    <div style="text-align:center;margin-bottom:56px;">
+        <p class="section-title" style="margin-bottom:12px;">Funkcjonalności</p>
+        <h2 style="font-size:1.9em;font-weight:600;">Wszystko czego potrzebujesz</h2>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;">
+
+        <div class="glass card" style="border-radius:20px;border-left:2px solid var(--cyan);">
+            <div style="font-size:2em;margin-bottom:16px;">📅</div>
+            <h3 style="font-size:1em;font-weight:600;margin-bottom:10px;">Rezerwacja online</h3>
+            <p style="color:var(--muted);font-size:0.88em;line-height:1.65;">Wybierz miasto, szpital, przychodnię i lekarza. Interaktywny kalendarz pokaże dostępne terminy w czasie rzeczywistym.</p>
+        </div>
+
+        <div class="glass card" style="border-radius:20px;border-left:2px solid var(--purple);">
+            <div style="font-size:2em;margin-bottom:16px;">🩺</div>
+            <h3 style="font-size:1em;font-weight:600;margin-bottom:10px;">Panel lekarza</h3>
+            <p style="color:var(--muted);font-size:0.88em;line-height:1.65;">Zarządzaj harmonogramem, potwierdzaj wizyty i dodawaj notatki po każdej konsultacji. Wszystko w przejrzystym kalendarzu.</p>
+        </div>
+
+        <div class="glass card" style="border-radius:20px;border-left:2px solid var(--green);">
+            <div style="font-size:2em;margin-bottom:16px;">📋</div>
+            <h3 style="font-size:1em;font-weight:600;margin-bottom:10px;">Historia wizyt</h3>
+            <p style="color:var(--muted);font-size:0.88em;line-height:1.65;">Pacjent widzi pełną historię wizyt wraz z notatkami lekarza — diagnozą, zaleceniami i receptami.</p>
+        </div>
+
+        <div class="glass card" style="border-radius:20px;border-left:2px solid var(--amber);">
+            <div style="font-size:2em;margin-bottom:16px;">🏥</div>
+            <h3 style="font-size:1em;font-weight:600;margin-bottom:10px;">Sieć przychodni</h3>
+            <p style="color:var(--muted);font-size:0.88em;line-height:1.65;">Lekarze mogą pracować w wielu przychodniach jednocześnie. System automatycznie wykrywa dostępność per lokalizacja.</p>
+        </div>
+
+        <div class="glass card" style="border-radius:20px;border-left:2px solid var(--red);">
+            <div style="font-size:2em;margin-bottom:16px;">🔒</div>
+            <h3 style="font-size:1em;font-weight:600;margin-bottom:10px;">Bezpieczny dostęp</h3>
+            <p style="color:var(--muted);font-size:0.88em;line-height:1.65;">Oddzielne panele dla pacjentów, lekarzy i administracji. Każda rola widzi tylko swoje dane.</p>
+        </div>
+
+        <div class="glass card" style="border-radius:20px;border-left:2px solid rgba(0,229,255,0.4);">
+            <div style="font-size:2em;margin-bottom:16px;">⚡</div>
+            <h3 style="font-size:1em;font-weight:600;margin-bottom:10px;">Bez konfliktów</h3>
+            <p style="color:var(--muted);font-size:0.88em;line-height:1.65;">System automatycznie blokuje podwójne rezerwacje — zarówno po stronie lekarza, jak i pacjenta.</p>
+        </div>
+
+    </div>
+</section>
+
+<!-- CTA BOTTOM -->
+<section style="padding:80px 0 40px;text-align:center;">
+    <div class="glass card" style="border-radius:24px;padding:60px 40px;border-color:rgba(0,229,255,0.15)!important;box-shadow:0 0 60px rgba(0,229,255,0.05);">
+        <p class="section-title" style="margin-bottom:16px;">Dołącz teraz</p>
+        <h2 style="font-size:1.9em;font-weight:600;margin-bottom:16px;">
+            Gotowy na <span class="neon-cyan">nowoczesną</span> opiekę zdrowotną?
+        </h2>
+        <p style="color:var(--muted);margin-bottom:36px;font-size:0.95em;">Rejestracja zajmuje mniej niż minutę.</p>
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;">
+            <a href="{% url 'register' %}" class="btn btn-primary" style="padding:14px 36px;font-size:1em;border-radius:14px;">
+                Załóż konto →
+            </a>
+            <a href="{% url 'login' %}" class="btn btn-outline-cyan" style="padding:14px 36px;font-size:1em;border-radius:14px;">
+                Zaloguj się
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer style="padding:32px 0;border-top:1px solid var(--border);margin-top:40px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <span style="font-family:'Space Mono',monospace;font-size:0.8em;letter-spacing:2px;">
+        <span class="neon-cyan">MEDI</span><span class="neon-purple">CAL</span>
+    </span>
+    <span style="color:var(--muted);font-size:0.8em;">System zarządzania wizytami lekarskimi</span>
+</footer>
+
+{% endblock %}

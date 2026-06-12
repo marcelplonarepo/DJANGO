@@ -1,0 +1,69 @@
+{% extends "appointments/base.html" %}
+{% block title %}Wyniki badań{% endblock %}
+{% block content %}
+
+<div style="margin-bottom:32px;">
+    <p class="section-title">Pacjent</p>
+    <h2 style="font-size:1.8em;font-weight:600;">🔬 Wyniki <span class="neon-cyan">badań</span></h2>
+</div>
+
+{% if results %}
+<div style="display:flex;flex-direction:column;gap:16px;">
+    {% for r in results %}
+    <div class="glass card" style="border-radius:20px;padding:0;overflow:hidden;">
+        <div style="padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+            <div>
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">
+                    {{ r.get_test_type_display }} · Dr. {{ r.appointment.doctor.user.get_full_name }}
+                </p>
+                <p style="font-weight:600;font-size:0.95em;">{{ r.test_name }}</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <span style="font-family:'Space Mono',monospace;font-size:0.78em;color:var(--muted);">
+                    {{ r.ordered_at|date:"d.m.Y" }}
+                </span>
+                {% if r.is_abnormal %}
+                <span class="badge badge-cancelled">⚠ Nieprawidłowy</span>
+                {% else %}
+                <span class="badge badge-confirmed">✓ OK</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div style="padding:18px 24px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;">
+            <div>
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Wartość</p>
+                {% if r.result_value %}
+                {% if r.is_abnormal %}
+                <p style="font-family:'Space Mono',monospace;font-size:1.1em;font-weight:700;color:var(--red);">
+                    {{ r.result_value }} {{ r.unit }}
+                </p>
+                {% else %}
+                <p style="font-family:'Space Mono',monospace;font-size:1.1em;font-weight:700;color:var(--green);">
+                    {{ r.result_value }} {{ r.unit }}
+                </p>
+                {% endif %}
+                {% else %}
+                <p style="color:var(--muted);">—</p>
+                {% endif %}
+            </div>
+            <div>
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Zakres referencyjny</p>
+                <p style="font-size:0.9em;">{{ r.reference_range|default:"—" }}</p>
+            </div>
+            <div>
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Opis</p>
+                <p style="font-size:0.85em;color:var(--muted);line-height:1.5;">{{ r.result_text|default:"—"|truncatechars:120 }}</p>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="glass card" style="border-radius:20px;padding:60px;text-align:center;">
+    <p style="font-size:2.5em;margin-bottom:12px;">🔬</p>
+    <p style="color:var(--muted);">Brak wyników badań.</p>
+</div>
+{% endif %}
+
+{% endblock %}

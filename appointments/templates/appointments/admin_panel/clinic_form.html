@@ -1,0 +1,40 @@
+{% extends "appointments/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+
+<div style="max-width:700px;margin:0 auto;">
+    <p class="section-title">{{ title }}</p>
+    <h2 style="font-size:1.8em;font-weight:600;margin-bottom:20px;">{{ title }}</h2>
+
+    <div class="glass card" style="padding:24px;border-radius:18px;">
+        <form method="post">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+
+            <div style="margin-bottom:16px;">
+                <label>Szpital</label>
+                {{ form.hospital }}
+                {{ form.hospital.errors }}
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <label>Nazwa</label>
+                {{ form.name }}
+                {{ form.name.errors }}
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <label>Specjalizacja</label>
+                {{ form.specialization }}
+                {{ form.specialization.errors }}
+            </div>
+
+            <div style="display:flex;gap:12px;">
+                <button type="submit" class="btn btn-primary">Zapisz</button>
+                <a href="{% url 'clinic_list' %}" class="btn btn-outline-cyan">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

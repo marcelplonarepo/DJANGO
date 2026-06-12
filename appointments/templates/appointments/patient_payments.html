@@ -1,0 +1,145 @@
+{% extends "appointments/base.html" %}
+{% block title %}Moje płatności{% endblock %}
+{% block content %}
+
+<div style="margin-bottom:32px;">
+    <p class="section-title">Pacjent</p>
+    <h2 style="font-size:1.8em;font-weight:600;">💳 Moje <span class="neon-cyan">płatności</span></h2>
+</div>
+
+<!-- Popup potwierdzenia -->
+<div id="pay-popup" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:500;align-items:center;justify-content:center;backdrop-filter:blur(4px);">
+    <div class="glass" style="border-radius:20px;padding:36px;max-width:400px;width:90%;border-color:rgba(0,255,136,0.2)!important;box-shadow:0 0 48px rgba(0,255,136,0.08);">
+        <p style="font-size:1.8em;text-align:center;margin-bottom:12px;">💳</p>
+        <h3 style="text-align:center;font-size:1.1em;margin-bottom:8px;">Potwierdzenie płatności</h3>
+        <p id="popup-desc" style="text-align:center;color:var(--muted);font-size:0.9em;margin-bottom:24px;"></p>
+        <div style="display:flex;gap:12px;">
+            <button id="popup-confirm" class="btn btn-primary" style="flex:1;justify-content:center;">✅ Opłać</button>
+            <button onclick="closePopup()" class="btn btn-outline-red" style="flex:1;justify-content:center;">Anuluj</button>
+        </div>
+        <p id="popup-status" style="text-align:center;font-size:0.85em;margin-top:12px;display:none;"></p>
+    </div>
+</div>
+
+{% if payments %}
+<div style="display:flex;flex-direction:column;gap:14px;">
+    {% for p in payments %}
+    <div class="glass card" style="border-radius:18px;padding:22px 28px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;">
+            <!-- Info o wizycie -->
+            <div style="flex:1;min-width:180px;">
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Wizyta</p>
+                <p style="font-weight:600;">Dr. {{ p.appointment.doctor.user.get_full_name }}</p>
+                <p style="color:var(--muted);font-size:0.85em;margin-top:2px;">{{ p.appointment.date_time|date:"d.m.Y H:i" }}</p>
+            </div>
+
+            <!-- Metoda -->
+            <div style="text-align:center;">
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Metoda</p>
+                <p style="font-size:0.9em;">{{ p.get_method_display }}</p>
+            </div>
+
+            <!-- Kwota -->
+            <div style="text-align:center;">
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Kwota</p>
+                {% if p.status == 'paid' %}
+                <p style="font-family:'Space Mono',monospace;font-size:1.4em;font-weight:700;color:var(--green);">{{ p.amount }} PLN</p>
+                {% else %}
+                <p style="font-family:'Space Mono',monospace;font-size:1.4em;font-weight:700;color:var(--amber);">{{ p.amount }} PLN</p>
+                {% endif %}
+            </div>
+
+            <!-- Status + akcja -->
+            <div style="text-align:right;">
+                <p style="font-size:0.75em;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Status</p>
+                {% if p.status == 'paid' %}
+                <span class="badge badge-confirmed" style="font-size:0.85em;padding:5px 14px;">✅ Opłacona</span>
+                {% if p.paid_at %}
+                <p style="color:var(--muted);font-size:0.78em;margin-top:4px;">{{ p.paid_at|date:"d.m.Y H:i" }}</p>
+                {% endif %}
+                {% else %}
+                <span class="badge badge-pending" style="font-size:0.85em;padding:5px 14px;display:block;margin-bottom:8px;">⏳ Oczekująca</span>
+                <button class="btn btn-primary pay-btn" style="font-size:0.82em;padding:7px 16px;"
+                    data-pk="{{ p.pk }}"
+                    data-amount="{{ p.amount }}"
+                    data-doctor="Dr. {{ p.appointment.doctor.user.get_full_name }}">
+                    💳 Opłać
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="glass card" style="border-radius:20px;padding:60px;text-align:center;">
+    <p style="font-size:2.5em;margin-bottom:12px;">💳</p>
+    <p style="color:var(--muted);">Brak płatności do wyświetlenia.</p>
+    <p style="color:var(--muted);font-size:0.85em;margin-top:8px;">Płatności pojawią się gdy lekarz wystawi rachunek po wizycie.</p>
+</div>
+{% endif %}
+
+<div id="js-pay-data" data-csrf="{{ csrf_token }}" style="display:none;"></div>
+<script>
+(function () {
+    var CSRF     = document.getElementById('js-pay-data').dataset.csrf;
+    var pendingPk = null;
+
+    document.addEventListener('click', function(e) {
+        var btn = e.target.closest('.pay-btn');
+        if (!btn) return;
+        pendingPk = btn.dataset.pk;
+        var amount = btn.dataset.amount;
+        var doctor = btn.dataset.doctor;
+        document.getElementById('popup-desc').textContent =
+            'Potwierdzasz płatność ' + amount + ' PLN za wizytę u ' + doctor + '?';
+        document.getElementById('popup-status').style.display = 'none';
+        document.getElementById('pay-popup').style.display = 'flex';
+    });
+
+    document.getElementById('popup-confirm').addEventListener('click', function() {
+        if (!pendingPk) return;
+        var btn      = this;
+        var statusEl = document.getElementById('popup-status');
+        btn.disabled = true;
+        btn.textContent = 'Przetwarzanie…';
+
+        var fd = new FormData();
+        fd.append('csrfmiddlewaretoken', CSRF);
+
+        fetch('/patient/pay/' + pendingPk + '/', {
+            method: 'POST',
+            headers: {'X-Requested-With': 'XMLHttpRequest'},
+            body: fd,
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.ok) {
+                statusEl.textContent  = '✅ Płatność zrealizowana!';
+                statusEl.style.color  = 'var(--green)';
+                statusEl.style.display = 'block';
+                setTimeout(function() { window.location.reload(); }, 1200);
+            } else {
+                statusEl.textContent  = '⚠ ' + (data.error || 'Błąd płatności.');
+                statusEl.style.color  = 'var(--red)';
+                statusEl.style.display = 'block';
+                btn.disabled    = false;
+                btn.textContent = '✅ Opłać';
+            }
+        })
+        .catch(function() {
+            statusEl.textContent  = '⚠ Błąd połączenia.';
+            statusEl.style.color  = 'var(--red)';
+            statusEl.style.display = 'block';
+            btn.disabled    = false;
+            btn.textContent = '✅ Opłać';
+        });
+    });
+
+    window.closePopup = function() {
+        document.getElementById('pay-popup').style.display = 'none';
+        pendingPk = null;
+    };
+}());
+</script>
+{% endblock %}

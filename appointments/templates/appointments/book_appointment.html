@@ -1,0 +1,240 @@
+{% extends "appointments/base.html" %}
+{% block title %}Umów wizytę{% endblock %}
+{% block content %}
+
+<div style="margin-bottom:32px;">
+    <p class="section-title">Pacjent</p>
+    <h2 style="font-size:1.8em;font-weight:600;">📅 Umów <span class="neon-cyan">wizytę</span></h2>
+</div>
+
+<div style="display:flex;align-items:center;gap:0;margin-bottom:36px;">
+    {% for step in '1234'|make_list %}
+    <div style="display:flex;align-items:center;">
+        <div class="step-dot" id="step-dot-{{ step }}" style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:0.85em;font-weight:700;border:2px solid rgba(255,255,255,0.1);color:var(--muted);transition:all 0.3s;">{{ step }}</div>
+        {% if step != '4' %}<div style="height:2px;width:60px;background:rgba(255,255,255,0.08);"></div>{% endif %}
+    </div>
+    {% endfor %}
+    <div style="margin-left:16px;color:var(--muted);font-size:0.85em;" id="step-label">Wybierz miasto</div>
+</div>
+
+<!-- KROK 1: Filtry -->
+<div class="glass card" style="border-radius:20px;margin-bottom:20px;">
+    <p class="section-title" style="margin-bottom:20px;">🔍 Znajdź lekarza</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div>
+            <label style="display:block;font-size:0.78em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Miasto</label>
+            <select id="sel-city"><option value="">-- wszystkie --</option></select>
+        </div>
+        <div>
+            <label style="display:block;font-size:0.78em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Szpital</label>
+            <select id="sel-hospital" disabled><option value="">-- wybierz miasto --</option></select>
+        </div>
+        <div>
+            <label style="display:block;font-size:0.78em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Przychodnia</label>
+            <select id="sel-clinic" disabled><option value="">-- wybierz szpital --</option></select>
+        </div>
+        <div>
+            <label style="display:block;font-size:0.78em;color:var(--muted);margin-bottom:7px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Lekarz</label>
+            <select id="sel-doctor" disabled><option value="">-- wybierz przychodnię --</option></select>
+        </div>
+    </div>
+</div>
+
+<!-- KROK 2: Kalendarz -->
+<div id="calendar-section" style="display:none;" class="glass card" style="border-radius:20px;margin-bottom:20px;">
+    <div style="padding:24px;">
+        <p class="section-title" style="margin-bottom:6px;">📆 Wybierz termin</p>
+        <p style="color:var(--muted);font-size:0.85em;margin-bottom:20px;">Dni z dostępnymi slotami są podświetlone na zielono</p>
+        <div id="calendar"></div>
+    </div>
+</div>
+
+<!-- KROK 3: Sloty -->
+<div id="slots-section" style="display:none;" class="glass card" style="border-radius:20px;margin-bottom:20px;padding:24px;">
+    <p class="section-title" style="margin-bottom:6px;">⏰ Wybierz godzinę</p>
+    <h3 id="slots-date-label" style="font-size:1em;color:var(--text);margin-bottom:20px;"></h3>
+    <div id="slots-container" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
+</div>
+
+<!-- KROK 4: Potwierdzenie -->
+<form method="post" id="confirm-form" style="display:none;">
+    {% csrf_token %}
+    <input type="hidden" name="doctor"    id="f-doctor">
+    <input type="hidden" name="date_time" id="f-datetime">
+    <input type="hidden" name="notes"     id="f-notes">
+    <input type="hidden" name="clinic_id" id="f-clinic">
+    <div class="glass card" style="border-radius:20px;padding:28px;border-color:rgba(0,255,136,0.2)!important;box-shadow:0 0 32px rgba(0,255,136,0.06);">
+        <p class="section-title" style="margin-bottom:16px;">✅ Potwierdzenie wizyty</p>
+        <div id="confirm-summary" style="display:grid;gap:10px;margin-bottom:24px;padding:20px;background:rgba(255,255,255,0.02);border-radius:12px;border:1px solid var(--border);"></div>
+        <div style="margin-bottom:20px;">
+            <label style="display:block;font-size:0.78em;color:var(--muted);margin-bottom:8px;font-family:'Space Mono',monospace;letter-spacing:1px;text-transform:uppercase;">Notatki (opcjonalne)</label>
+            <textarea id="notes-input" rows="2" oninput="document.getElementById('f-notes').value=this.value" placeholder="Opisz powód wizyty..."></textarea>
+        </div>
+        <div style="display:flex;gap:12px;">
+            <button type="submit" class="btn btn-primary" style="padding:13px 28px;">✓ Potwierdź wizytę</button>
+            <button type="button" onclick="resetSlots()" class="btn btn-outline-cyan">↩ Zmień godzinę</button>
+        </div>
+    </div>
+</form>
+
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/locales/pl.global.min.js"></script>
+<script>
+const MONTHS = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+function formatDate(d) { const dt=new Date(d+'T12:00:00'); return `${dt.getDate()} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}`; }
+function localDateStr(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+let calendar=null, selectedDate=null, currentDoctorId=null;
+const STEP_LABELS = ['','Wybierz miasto','Wybierz termin','Wybierz godzinę','Potwierdź wizytę'];
+
+function setStep(n) {
+    document.querySelectorAll('.step-dot').forEach((el,i) => {
+        const s = i+1;
+        if (s < n) { el.style.background='rgba(0,229,255,0.15)'; el.style.borderColor='var(--cyan)'; el.style.color='var(--cyan)'; }
+        else if (s === n) { el.style.background='var(--cyan)'; el.style.borderColor='var(--cyan)'; el.style.color='#07070f'; el.style.boxShadow='0 0 16px rgba(0,229,255,0.5)'; }
+        else { el.style.background='transparent'; el.style.borderColor='rgba(255,255,255,0.1)'; el.style.color='var(--muted)'; el.style.boxShadow='none'; }
+    });
+    document.getElementById('step-label').textContent = STEP_LABELS[n]||'';
+}
+setStep(1);
+
+fetch('{% url "api_cities" %}').then(r=>r.json()).then(cities => {
+    const sel = document.getElementById('sel-city');
+    cities.forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; sel.appendChild(o); });
+});
+
+document.getElementById('sel-city').addEventListener('change', function() {
+    resetFrom('hospital');
+    fetch(`{% url "api_hospitals" %}?city=${encodeURIComponent(this.value)}`).then(r=>r.json()).then(hospitals => {
+        const sel = document.getElementById('sel-hospital');
+        sel.innerHTML = '<option value="">-- wybierz szpital --</option>';
+        hospitals.forEach(h => { const o=document.createElement('option'); o.value=h.id; o.textContent=`${h.name} (${h.address})`; sel.appendChild(o); });
+        sel.disabled = !hospitals.length;
+    });
+    setStep(1);
+});
+
+document.getElementById('sel-hospital').addEventListener('change', function() {
+    resetFrom('clinic');
+    if (!this.value) return;
+    fetch(`{% url "api_clinics" %}?hospital_id=${this.value}`).then(r=>r.json()).then(clinics => {
+        const sel = document.getElementById('sel-clinic');
+        sel.innerHTML = '<option value="">-- wybierz przychodnię --</option>';
+        clinics.forEach(c => { const o=document.createElement('option'); o.value=c.id; o.textContent=`${c.name} (${c.specialization})`; sel.appendChild(o); });
+        sel.disabled = false;
+    });
+});
+
+document.getElementById('sel-clinic').addEventListener('change', function() {
+    resetFrom('doctor');
+    if (!this.value) return;
+    fetch(`{% url "api_doctors" %}?clinic_id=${this.value}`).then(r=>r.json()).then(doctors => {
+        const sel = document.getElementById('sel-doctor');
+        sel.innerHTML = '<option value="">-- wybierz lekarza --</option>';
+        doctors.forEach(d => { const o=document.createElement('option'); o.value=d.id; o.textContent=`${d.name} (${d.duration_display})`; o.dataset.duration=d.duration; sel.appendChild(o); });
+        sel.disabled = false;
+    });
+});
+
+document.getElementById('sel-doctor').addEventListener('change', function() {
+    if (!this.value) { document.getElementById('calendar-section').style.display='none'; return; }
+    currentDoctorId = this.value;
+    buildCalendar(this.value);
+    setStep(2);
+});
+
+function resetFrom(level) {
+    const order = ['hospital','clinic','doctor'];
+    order.slice(order.indexOf(level)).forEach(id => {
+        const el = document.getElementById(`sel-${id}`);
+        el.innerHTML = `<option value="">-- wybierz ${id==='hospital'?'szpital':id==='clinic'?'przychodnię':'lekarza'} --</option>`;
+        el.disabled = true;
+    });
+    document.getElementById('calendar-section').style.display='none';
+    document.getElementById('slots-section').style.display='none';
+    document.getElementById('confirm-form').style.display='none';
+    if (calendar) { calendar.destroy(); calendar=null; }
+}
+
+function buildCalendar(doctorId) {
+    document.getElementById('calendar-section').style.display='block';
+    document.getElementById('slots-section').style.display='none';
+    document.getElementById('confirm-form').style.display='none';
+    if (calendar) calendar.destroy();
+
+    calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+        locale:'pl', initialView:'dayGridMonth',
+        validRange: { start: localDateStr(new Date()) },
+        headerToolbar: { left:'prev,next', center:'title', right:'' },
+        dayCellDidMount(info) {
+            const dateStr = localDateStr(info.date);
+            if (dateStr < localDateStr(new Date())) return;
+            const clinicId = document.getElementById('sel-clinic').value;
+            fetch(`{% url 'api_available_slots' %}?doctor_id=${doctorId}&date=${dateStr}&clinic_id=${clinicId}`)
+                .then(r=>r.json()).then(data => {
+                    if (data.slots && data.slots.length > 0) {
+                        info.el.style.background = 'rgba(0,255,136,0.08)';
+                        info.el.style.cursor = 'pointer';
+                        const num = info.el.querySelector('.fc-daygrid-day-number');
+                        if (num) { num.style.color='var(--green)'; num.style.fontWeight='700'; }
+                    }
+                });
+        },
+        dateClick(info) { selectedDate=info.dateStr; loadSlots(doctorId,info.dateStr); setStep(3); },
+    });
+    calendar.render();
+}
+
+function loadSlots(doctorId, dateStr) {
+    document.getElementById('slots-section').style.display='block';
+    document.getElementById('slots-container').innerHTML='<p style="color:var(--muted);font-size:0.88em;">Ładowanie...</p>';
+    document.getElementById('slots-date-label').textContent = formatDate(dateStr);
+    document.getElementById('confirm-form').style.display='none';
+
+    const clinicId = document.getElementById('sel-clinic').value;
+    fetch(`{% url 'api_available_slots' %}?doctor_id=${doctorId}&date=${dateStr}&clinic_id=${clinicId}`)
+        .then(r=>r.json()).then(data => {
+            const c = document.getElementById('slots-container');
+            c.innerHTML = '';
+            if (!data.slots || !data.slots.length) {
+                c.innerHTML='<p style="color:var(--muted);">Brak wolnych terminów w tym dniu.</p>'; return;
+            }
+            data.slots.forEach(slot => {
+                const btn = document.createElement('button');
+                btn.textContent = slot;
+                btn.className = 'btn btn-outline-cyan';
+                btn.style.cssText='font-family:Space Mono,monospace;font-size:0.9em;padding:10px 18px;';
+                btn.onclick = () => selectSlot(doctorId, dateStr, slot, data.duration);
+                c.appendChild(btn);
+            });
+        });
+}
+
+function selectSlot(doctorId, dateStr, time, duration) {
+    document.getElementById('f-doctor').value   = doctorId;
+    document.getElementById('f-datetime').value = `${dateStr}T${time}`;
+    document.getElementById('f-clinic').value   = document.getElementById('sel-clinic').value;
+
+    const doc      = document.getElementById('sel-doctor').selectedOptions[0].text;
+    const clinic   = document.getElementById('sel-clinic').selectedOptions[0].text;
+    const hospital = document.getElementById('sel-hospital').selectedOptions[0].text;
+
+    document.getElementById('confirm-summary').innerHTML = `
+        <div style="display:flex;gap:8px;"><span style="color:var(--cyan);font-family:'Space Mono',monospace;font-size:0.75em;width:90px;padding-top:2px;">SZPITAL</span><span style="font-size:0.9em;">${hospital}</span></div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--cyan);font-family:'Space Mono',monospace;font-size:0.75em;width:90px;padding-top:2px;">PRZYCHODNIA</span><span style="font-size:0.9em;">${clinic}</span></div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--cyan);font-family:'Space Mono',monospace;font-size:0.75em;width:90px;padding-top:2px;">LEKARZ</span><span style="font-size:0.9em;">${doc}</span></div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--cyan);font-family:'Space Mono',monospace;font-size:0.75em;width:90px;padding-top:2px;">TERMIN</span><span style="font-size:0.9em;font-family:'Space Mono',monospace;color:var(--green);">${formatDate(dateStr)}, ${time}</span></div>
+        <div style="display:flex;gap:8px;"><span style="color:var(--cyan);font-family:'Space Mono',monospace;font-size:0.75em;width:90px;padding-top:2px;">CZAS</span><span style="font-size:0.9em;">${duration} min</span></div>`;
+
+    document.getElementById('confirm-form').style.display='block';
+    document.getElementById('confirm-form').scrollIntoView({ behavior:'smooth' });
+    setStep(4);
+}
+
+function resetSlots() {
+    document.getElementById('confirm-form').style.display='none';
+    if (selectedDate) { loadSlots(currentDoctorId, selectedDate); setStep(3); }
+}
+</script>
+{% endblock %}
